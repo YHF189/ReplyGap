@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReplyGap · QNX 8.0 IPC lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1 class="sr">ReplyGap · QNX 8.0 timeout and retry lab</h1>
+  <div class="stage">
+    <canvas width="1600" height="780" id="screen" aria-label="Interactive log and policy comparison. Accessible results follow below."></canvas>
+    <nav aria-label="Views">
+      <button data-page="0">Twin logs</button><button data-page="1">Policy lab</button>
+      <button data-page="2">Coverage</button><button data-page="3">Trace check</button>
+    </nav>
+  </div>
+  <section class="toolbar" aria-label="Replay controls">
+    <button id="play" class="strong">Replay</button>
+    <button id="back" aria-label="Previous step">−</button>
+    <input type="range" id="time" min="0" value="0" max="27" aria-label="Replay position">
+    <button id="next" aria-label="Next step">+</button><output id="step"></output>
+    <select id="policy" aria-label="Server policy">
+      <option>Plain channel</option><option>Blind abort</option>
+      <option>Commit-aware</option><option>Receipt ledger</option>
+    </select>
+    <button id="action">Inspect run B →</button>
+    <button id="reset">Reset</button>
+  </section>
+  <aside id="context" aria-live="polite"></aside>
+  <section id="sweep" hidden>
+    <b>Does waiting longer help?</b>
+    <span>Pick a timer to rerun the full grid. Bars show plain-channel tuples with a duplicate path.</span>
+    <div id="bars"></div>
+  </section>
+  <section id="tune" class="toolbar" hidden>
+    <b>Replay one tuple</b>
+    <label>Receive <select id="receive"></select></label>
+    <label>Work <select id="work"></select></label>
+    <label>Reply lag <select id="ack"></select></label>
+    <label>Pulse lag <select id="pulse"></select></label>
+    <label>Tie order <select id="branch"></select></label>
+  </section>
+  <section id="import" class="toolbar" hidden>
+    <button id="sample">Load synthetic example</button>
+    <label>Local RG1 trace <input type="file" id="trace" accept=".tsv,.txt,.log"></label>
+    <a href="probe.c" download>Get QNX probe</a>
+  </section>
+  <div id="error" role="alert"></div>
+  <details id="settings">
+    <summary>Timing bounds and reproducible reports</summary>
+    <p>All times are abstract ticks. Each delay spans 1 to its selected maximum. Retry once at the chosen tick, after the first worker has drained. The retry succeeds in three ticks. Equal ticks branch in both orders.</p>
+    <form id="plan" class="toolbar">
+      <label>Timeout <input type="number" min="4" max="12" name="deadline" required></label>
+      <label>Receive <input type="number" min="1" max="12" name="receive" required></label>
+      <label>Work <input type="number" min="1" max="12" name="work" required></label>
+      <label>Reply lag <input type="number" min="1" max="12" name="ack" required></label>
+      <label>Pulse lag <input type="number" min="1" max="6" name="pulse" required></label>
+      <label>Retry at <input type="number" min="1" max="100" name="retryAt" required></label>
+      <button class="strong" type="submit">Run grid</button>
+    </form>
+    <div class="toolbar"><button id="save">Export report</button>
+    <button id="savePlan">Export plan</button>
+    <label>Verify a report by recomputing it <input type="file" id="verify" accept=".json"></label></div>
+    <p id="notice" role="status"></p>
+  </details>
+  <details><summary>Results in text</summary><pre id="results"></pre></details>
+  <details><summary>How to read this experiment</summary>
+    <p>One print job travels across a private channel. The client arms <code>TimerTimeout</code> for both SEND and REPLY immediately before <code>MsgSend</code>. Before receipt, a timeout withdraws the send. Once accepted, the application may still perform the effect. The model gives one serialized server ownership of the print counter and terminal reply.</p>
+    <p>With <code>_NTO_CHF_UNBLOCK</code>, a reply-blocked sender can remain blocked. The server checks the unblock request with <code>MsgInfo</code>. Blind abort always calls <code>MsgError(rcvid, -1)</code> for a verified pulse. Commit-aware handling replies with success if printing is complete. The ledger uses an unflagged channel and an atomic in-memory receipt keyed by job. Pulse lag has no effect on an unflagged channel.</p>
+    <p>This finite model assumes reliable delivery, one successful retry after a timeout, ideal timer expiry, no process failure and no overlapping attempts. A physical printer would require its own deduplication or reconciliation. Real timer jitter, persistence and hardware are outside this check.</p>
+  </details>
+  <footer>Local computation only · No dependencies or telemetry <span><a href="CODELAB.md">Codelab</a> <a href="README.md">Guide</a></span></footer>
+</main>
+<script src="core.js"></script><script src="screen.js"></script><script src="app.js"></script>
+</body>
+</html>

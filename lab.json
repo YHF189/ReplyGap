@@ -1,0 +1,8 @@
+{
+  "deadline": 6,
+  "receive": 8,
+  "work": 6,
+  "ack": 5,
+  "pulse": 3,
+  "retryAt": 24
+}
